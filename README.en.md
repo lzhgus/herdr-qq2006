@@ -8,11 +8,11 @@ See which agents need you in a QQ 2006-style buddy list. In Herdr Desktop, your 
 
 ## Install
 
-[Release v0.7.0](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.7.0). Tested with Herdr Desktop 0.1.21 on macOS.
+[Release v0.8.0](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.8.0). Passed the mod loading check with Herdr Desktop 0.1.21 on macOS.
 
 Give your coding agent this instruction.
 
-> Install `v0.7.0` from `https://github.com/wilbeibi/herdr-qq2006` and switch Herdr Desktop to the `qq2006` layout.
+> Install `v0.8.0` from `https://github.com/wilbeibi/herdr-qq2006` and switch Herdr Desktop to the `qq2006` layout.
 
 <details>
 <summary>Install manually</summary>
@@ -21,7 +21,7 @@ Open Herdr Desktop once to create its configuration folders. Then run these comm
 
 ```sh
 qq_checkout=$(mktemp -d "${TMPDIR:-/tmp}/herdr-qq2006.XXXXXX")
-git clone --depth 1 --branch v0.7.0 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
+git clone --depth 1 --branch v0.8.0 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
 cp "$qq_checkout/layouts/qq2006.json" "$qq_checkout/layouts/qq2006.svg" ~/.config/herdr-app/layouts/
 cp "$qq_checkout/themes/qq2006.json" ~/.config/herdr-app/themes/
 rsync -a --delete "$qq_checkout/mods/qq2006/" ~/.config/herdr-app/mods/qq2006/
@@ -64,6 +64,7 @@ The layout tells you when a newer release exists.
 - **See who is in a group.** Click a space to open it and list its agents; click it again to fold the list. The arrow folds or unfolds without switching.
 - **Change an avatar.** An agent's default face follows its work: its role label (`hc label t7 role=review`), then its folder, then its title. Right-click the avatar to pick another for this session, this directory, or every agent of that role, model or program. `恢复默认` undoes it.
 - **Open QQ Show.** Click `QQ秀` in the tab bar to show or hide a sidebar with the focused agent's full-length outfit. Click the outfit to change it.
+- **See child sessions.** Live helpers appear under their parent in the friends list, waiting list and expanded groups. Click the triangle to fold or expand the list, or click a helper to view it. Right-click a helper with its own pane to pin or rename it.
 - **Pin or rename a friend.** Right-click an agent, away from its avatar, to pin it to the top, rename it, put its tab away, or copy its directory path.
 - **Notice a long wait.** A visible chat that has waited 60 seconds for your reply shakes its title once.
 - **Try the QQ sounds.** Open `菜单` to preview sounds or pick a preset. Click the speaker button to mute them.
