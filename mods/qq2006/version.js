@@ -2,7 +2,7 @@
 // Nothing here imports Herdr, so the rules also run under plain node (tools/version.test.mjs).
 
 /** Must equal the release tag without its `v`. `node --test tools/` fails while the READMEs install another version. */
-export const VERSION = "0.6.3";
+export const VERSION = "0.7.0";
 
 export const REPO_URL = "https://github.com/wilbeibi/herdr-qq2006";
 export const LATEST_URL = "https://api.github.com/repos/wilbeibi/herdr-qq2006/releases/latest";

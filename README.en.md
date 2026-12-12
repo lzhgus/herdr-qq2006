@@ -8,11 +8,11 @@ See which agents need you in a QQ 2006-style buddy list. In Herdr Desktop, your 
 
 ## Install
 
-[Release v0.6.3](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.6.3). Tested with Herdr Desktop 0.1.19 on macOS.
+[Release v0.7.0](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.7.0). Tested with Herdr Desktop 0.1.21 on macOS.
 
 Give your coding agent this instruction.
 
-> Install `v0.6.3` from `https://github.com/wilbeibi/herdr-qq2006` and switch Herdr Desktop to the `qq2006` layout.
+> Install `v0.7.0` from `https://github.com/wilbeibi/herdr-qq2006` and switch Herdr Desktop to the `qq2006` layout.
 
 <details>
 <summary>Install manually</summary>
@@ -21,7 +21,7 @@ Open Herdr Desktop once to create its configuration folders. Then run these comm
 
 ```sh
 qq_checkout=$(mktemp -d "${TMPDIR:-/tmp}/herdr-qq2006.XXXXXX")
-git clone --depth 1 --branch v0.6.3 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
+git clone --depth 1 --branch v0.7.0 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
 cp "$qq_checkout/layouts/qq2006.json" "$qq_checkout/layouts/qq2006.svg" ~/.config/herdr-app/layouts/
 cp "$qq_checkout/themes/qq2006.json" ~/.config/herdr-app/themes/
 rsync -a --delete "$qq_checkout/mods/qq2006/" ~/.config/herdr-app/mods/qq2006/
@@ -62,7 +62,10 @@ The layout tells you when a newer release exists.
 
 - **Create a space.** Click `+` on the `QQ群 / 空间` header, or right-click the blank area below the expanded list and choose `创建一个群`. With more than one machine, each has its own drawer, and its `+` creates the space there.
 - **See who is in a group.** Click a space to open it and list its agents; click it again to fold the list. The arrow folds or unfolds without switching.
-- **Change an avatar.** Right-click an agent's avatar, choose whose avatar to change, then pick one. `恢复默认` undoes it. Label an agent's terminal with a role (`hc label t7 role=review`) and it shows that role's avatar: coder, reviewer, tester, researcher, writer, ops, designer or planner.
+- **Change an avatar.** An agent's default face follows its work: its role label (`hc label t7 role=review`), then its folder, then its title. Right-click the avatar to pick another for this session, this directory, or every agent of that role, model or program. `恢复默认` undoes it.
+- **Open QQ Show.** Click `QQ秀` in the tab bar to show or hide a sidebar with the focused agent's full-length outfit. Click the outfit to change it.
+- **Pin or rename a friend.** Right-click an agent, away from its avatar, to pin it to the top, rename it, put its tab away, or copy its directory path.
+- **Notice a long wait.** A visible chat that has waited 60 seconds for your reply shakes its title once.
 - **Try the QQ sounds.** Open `菜单` to preview sounds or pick a preset. Click the speaker button to mute them.
 - **Make the text bigger.** Open `菜单` → `界面字号` and pick 12, 14, 16 or 18 px. The QQ interface grows with it. Notifications keep their size.
 - **Change the terminal text size.** Open Herdr's Settings → Look and pick 12, 16 or 24 px under `终端字号 Terminal text`. 16 px is the default. 12 and 24 px are pixel-exact; 16 px is easier to read but slightly soft. This needs Herdr Desktop 0.1.19 or later.

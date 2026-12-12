@@ -8,11 +8,11 @@
 
 ## 安装方式
 
-[发布版 v0.6.3](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.6.3) 已在 macOS 上用 Herdr 桌面版 0.1.19 验证。
+[发布版 v0.7.0](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.7.0) 已在 macOS 上用 Herdr 桌面版 0.1.21 验证。
 
 把下面这句话发给你的编程 Agent。
 
-> 从 `https://github.com/wilbeibi/herdr-qq2006` 安装 `v0.6.3`，然后把 Herdr 桌面版切换到 `qq2006` 布局。
+> 从 `https://github.com/wilbeibi/herdr-qq2006` 安装 `v0.7.0`，然后把 Herdr 桌面版切换到 `qq2006` 布局。
 
 <details>
 <summary>手动安装</summary>
@@ -21,7 +21,7 @@
 
 ```sh
 qq_checkout=$(mktemp -d "${TMPDIR:-/tmp}/herdr-qq2006.XXXXXX")
-git clone --depth 1 --branch v0.6.3 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
+git clone --depth 1 --branch v0.7.0 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
 cp "$qq_checkout/layouts/qq2006.json" "$qq_checkout/layouts/qq2006.svg" ~/.config/herdr-app/layouts/
 cp "$qq_checkout/themes/qq2006.json" ~/.config/herdr-app/themes/
 rsync -a --delete "$qq_checkout/mods/qq2006/" ~/.config/herdr-app/mods/qq2006/
@@ -62,7 +62,10 @@ herdr-app do layout.switch '{"name":"qq2006"}'
 
 - **建群。** 点「QQ群 / 空间」标题右侧的「+」，或展开后在列表下方的空白处右键，点「创建一个群」。有多台机器时，每台机器一个抽屉，点它的「+」就把群建在那台机器上。
 - **看群成员。** 点一个群会切过去并列出群里的 Agent，再点一下收起。点左边的小三角只展开或收起，不切换。
-- **换头像。** 右键 Agent 的头像，先选换谁的，再点一个头像。「恢复默认」可以撤销。给终端加上角色标签（`hc label t7 role=review`），会显示该角色的头像：coder、reviewer、tester、researcher、writer、ops、designer 或 planner。
+- **换头像。** Agent 的默认头像跟着它的工作走：先看角色标签（`hc label t7 role=review`），再看所在目录，然后看标题。右键头像可以另选一个，用于这个会话、这个目录，或同一角色、模型、程序的所有 Agent。「恢复默认」可以撤销。
+- **打开 QQ 秀。** 点标签栏的「QQ秀」显示或收起右侧栏，里面是当前 Agent 的全身形象。点形象可以换装。
+- **置顶好友、改备注。** 在头像以外的地方右键一个 Agent，可以置顶、修改备注、收起会话或复制目录路径。
+- **久等提醒。** 看得见的聊天窗口等你回复满 60 秒时，标题会抖动一次。
 - **试听 QQ 音效。** 点「菜单」试听或选择提示音方案。点底栏的喇叭图标可以静音。
 - **调大界面文字。** 打开「菜单 → 界面字号」，选 12、14、16 或 18 px。QQ 界面随之放大，右下角提示窗保持原大小。
 - **调终端字号。** 打开 Herdr 的「设置 → Look」，在「终端字号 Terminal text」里选 12、16 或 24 px，默认 16 px。12 和 24 px 像素清晰；16 px 更易读，但边缘略虚。需要 Herdr 桌面版 0.1.19 或更新版本。
