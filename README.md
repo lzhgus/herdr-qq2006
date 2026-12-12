@@ -1,27 +1,27 @@
 # herdr-qq2006
 
-**English** | [简体中文](README.zh-CN.md)
+**简体中文** | [English](README.en.md)
 
-See which agents need you in a QQ 2006-style buddy list. In Herdr Desktop, your terminals look like chat windows.
+给 Herdr 桌面版换上 QQ 2006 风格。左边看哪些 Agent 在等你，右边在聊天窗口里用终端。
 
-![Herdr Desktop showing the QQ 2006 chat window at the default 16 px terminal text size](preview.png)
+![QQ 风格的好友列表显示 Codex 正在输入，左侧聊天窗里它正在查升级提醒的逻辑，右侧终端显示 4 项版本测试通过](preview.zh-CN.png)
 
-## Install
+## 安装方式
 
-[Release v0.6.3](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.6.3). Tested with Herdr Desktop 0.1.19 on macOS.
+[发布版 v0.7.0](https://github.com/wilbeibi/herdr-qq2006/releases/tag/v0.7.0) 已在 macOS 上用 Herdr 桌面版 0.1.21 验证。
 
-Give your coding agent this instruction.
+把下面这句话发给你的编程 Agent。
 
-> Install `v0.6.3` from `https://github.com/wilbeibi/herdr-qq2006` and switch Herdr Desktop to the `qq2006` layout.
+> 从 `https://github.com/wilbeibi/herdr-qq2006` 安装 `v0.7.0`，然后把 Herdr 桌面版切换到 `qq2006` 布局。
 
 <details>
-<summary>Install manually</summary>
+<summary>手动安装</summary>
 
-Open Herdr Desktop once to create its configuration folders. Then run these commands.
+先打开一次 Herdr 桌面版，让它创建配置目录。然后运行以下命令。
 
 ```sh
 qq_checkout=$(mktemp -d "${TMPDIR:-/tmp}/herdr-qq2006.XXXXXX")
-git clone --depth 1 --branch v0.6.3 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
+git clone --depth 1 --branch v0.7.0 https://github.com/wilbeibi/herdr-qq2006.git "$qq_checkout"
 cp "$qq_checkout/layouts/qq2006.json" "$qq_checkout/layouts/qq2006.svg" ~/.config/herdr-app/layouts/
 cp "$qq_checkout/themes/qq2006.json" ~/.config/herdr-app/themes/
 rsync -a --delete "$qq_checkout/mods/qq2006/" ~/.config/herdr-app/mods/qq2006/
@@ -31,63 +31,66 @@ herdr-app do layout.switch '{"name":"qq2006"}'
 
 </details>
 
-## Upgrade
+## 升级方式
 
-Give your coding agent this instruction.
+把下面这句话发给你的编程 Agent。
 
-> Upgrade the `qq2006` layout of Herdr Desktop to the latest release of `https://github.com/wilbeibi/herdr-qq2006`. Follow the "Upgrade" section of that release's README.
+> 把 Herdr 桌面版的 `qq2006` 布局升级到 `https://github.com/wilbeibi/herdr-qq2006` 的最新发布版，按该版本 README 的“升级方式”一节操作。
 
-To upgrade by hand, run the commands under "Install manually" again. They replace the installed files in place and delete the files the release no longer has. Do not install a second copy under another name. Your avatar choices, sound preset, mute, text size and terminal text size stay, because Herdr stores them outside the layout's folders.
+手动升级：把“手动安装”里的命令再运行一遍。这些命令会原地替换已安装的文件，并删掉新版本不再包含的文件。不要用别的名字再装一份。头像选择、声音方案、静音、界面字号和终端字号会保留，因为 Herdr 把它们存在布局的目录之外。
 
-**From `qq2000`.** Before the rename the layout was called `qq2000`. This one upgrade installs the new release beside it under the name `qq2006`, then removes the old one.
+**从 `qq2000` 升级。** 改名之前布局叫 `qq2000`。只有这一次升级会把新版以 `qq2006` 的名字装在旧版旁边，然后删掉旧版。
 
-1. Run the commands under "Install manually". They switch Herdr to `qq2006`, which takes over your avatar choices, sound preset, mute and text size from `qq2000` when it first opens.
-2. In `~/.config/herdr-app/settings.json`, change any `sounds` path under `mods/qq2000/` to `mods/qq2006/`.
-3. Remove the old layout:
+1. 运行“手动安装”里的命令。它们会把 Herdr 切换到 `qq2006`；`qq2006` 第一次打开时会接过 `qq2000` 的头像选择、声音方案、静音和界面字号。
+2. 在 `~/.config/herdr-app/settings.json` 里，把 `sounds` 中 `mods/qq2000/` 下的路径改成 `mods/qq2006/`。
+3. 删掉旧布局：
    ```sh
    rm -rf ~/.config/herdr-app/mods/qq2000
    rm -f ~/.config/herdr-app/layouts/qq2000.json ~/.config/herdr-app/layouts/qq2000.svg ~/.config/herdr-app/themes/qq2000.json
    ```
-4. If you installed the Claude Code plugins, replace them on each machine that has them. Run `claude plugin uninstall qq2000-chat@herdr-qq2000` (and `qq2000-model@herdr-qq2000`), then `claude plugin marketplace remove herdr-qq2000`, then install `qq2006-chat` (and `qq2006-model`) as shown below. A name you set for `qq2000-chat` does not carry over: set it again.
+4. 如果装过 Claude Code 插件，在装了插件的每台机器上替换：运行 `claude plugin uninstall qq2000-chat@herdr-qq2000`（以及 `qq2000-model@herdr-qq2000`），再运行 `claude plugin marketplace remove herdr-qq2000`，然后按下文安装 `qq2006-chat`（以及 `qq2006-model`）。给 `qq2000-chat` 设过的名字不会带过来，需要重新设置。
 
-The layout tells you when a newer release exists.
+有新版本时，布局会提醒你。
 
-- The layout sends one request to `api.github.com` for the latest release tag when you return to Herdr after six hours or more away.
-- If that release is newer than yours, a `QQ 升级提示` window opens.
-- `立即升级` opens a new space and starts your coding agent there with this instruction for that release. With no coding agent installed, the button copies the instruction instead.
-- `以后再说` closes the window. It opens again the next time you return.
-- The layout itself downloads and replaces nothing.
+- 离开 6 小时以上再回到 Herdr 时，布局会向 `api.github.com` 发一次请求，查询最新发布版的标签。
+- 如果该版本比你的新，会弹出 `QQ 升级提示` 窗口。
+- 点 `立即升级`，布局会新建一个空间，在里面启动你的编程 Agent，让它按上面那句话升级到该版本。没有安装编程 Agent 时，这个按钮改为复制这句话。
+- 点 `以后再说` 关闭窗口，下次回来时会再弹出。
+- 布局自己不下载也不替换任何文件。
 
-## Use the layout
+## 常用操作
 
-- **Create a space.** Click `+` on the `QQ群 / 空间` header, or right-click the blank area below the expanded list and choose `创建一个群`. With more than one machine, each has its own drawer, and its `+` creates the space there.
-- **See who is in a group.** Click a space to open it and list its agents; click it again to fold the list. The arrow folds or unfolds without switching.
-- **Change an avatar.** Right-click an agent's avatar, choose whose avatar to change, then pick one. `恢复默认` undoes it. Label an agent's terminal with a role (`hc label t7 role=review`) and it shows that role's avatar: coder, reviewer, tester, researcher, writer, ops, designer or planner.
-- **Try the QQ sounds.** Open `菜单` to preview sounds or pick a preset. Click the speaker button to mute them.
-- **Make the text bigger.** Open `菜单` → `界面字号` and pick 12, 14, 16 or 18 px. The QQ interface grows with it. Notifications keep their size.
-- **Change the terminal text size.** Open Herdr's Settings → Look and pick 12, 16 or 24 px under `终端字号 Terminal text`. 16 px is the default. 12 and 24 px are pixel-exact; 16 px is easier to read but slightly soft. This needs Herdr Desktop 0.1.19 or later.
-- **Switch layouts.** Open `菜单` → `切换皮肤 / 布局` and select a layout by name.
+- **建群。** 点「QQ群 / 空间」标题右侧的「+」，或展开后在列表下方的空白处右键，点「创建一个群」。有多台机器时，每台机器一个抽屉，点它的「+」就把群建在那台机器上。
+- **看群成员。** 点一个群会切过去并列出群里的 Agent，再点一下收起。点左边的小三角只展开或收起，不切换。
+- **换头像。** Agent 的默认头像跟着它的工作走：先看角色标签（`hc label t7 role=review`），再看所在目录，然后看标题。右键头像可以另选一个，用于这个会话、这个目录，或同一角色、模型、程序的所有 Agent。「恢复默认」可以撤销。
+- **打开 QQ 秀。** 点标签栏的「QQ秀」显示或收起右侧栏，里面是当前 Agent 的全身形象。点形象可以换装。
+- **置顶好友、改备注。** 在头像以外的地方右键一个 Agent，可以置顶、修改备注、收起会话或复制目录路径。
+- **久等提醒。** 看得见的聊天窗口等你回复满 60 秒时，标题会抖动一次。
+- **试听 QQ 音效。** 点「菜单」试听或选择提示音方案。点底栏的喇叭图标可以静音。
+- **调大界面文字。** 打开「菜单 → 界面字号」，选 12、14、16 或 18 px。QQ 界面随之放大，右下角提示窗保持原大小。
+- **调终端字号。** 打开 Herdr 的「设置 → Look」，在「终端字号 Terminal text」里选 12、16 或 24 px，默认 16 px。12 和 24 px 像素清晰；16 px 更易读，但边缘略虚。需要 Herdr 桌面版 0.1.19 或更新版本。
+- **切换布局。** 打开「菜单 → 切换皮肤 / 布局」，按名称选择。
 
-### Make agents readable on the white background
+### 让 Agent 在白底上看得清
 
-Set each agent to follow the terminal's colors, or to use a light theme. No plugin is needed.
+把每个 Agent 设成跟随终端颜色，或用浅色主题。不需要装插件。
 
-| Agent | Setting |
+| Agent | 设置 |
 |---|---|
-| Claude Code | Theme `auto` or `light` in `/config` |
-| Codex | None. It reads the terminal's colors when it starts |
-| Pi | Theme `system` or `light` in `/settings` |
-| OpenCode | Leave the theme mode unset, or set it to `light` |
-| Antigravity | `colorScheme` `terminal` or `light` |
+| Claude Code | `/config` 里主题选 `auto` 或 `light` |
+| Codex | 不用设，它启动时读取终端颜色 |
+| Pi | `/settings` 里主题选 `system` 或 `light` |
+| OpenCode | 主题模式不设，或设为 `light` |
+| Antigravity | `colorScheme` 设为 `terminal` 或 `light` |
 
-- Do not use Claude Code's `dark-ansi` theme. Its text has a contrast of 2.68 against white.
-- If you switch layouts while Codex runs, restart Codex.
-- Start agents from a Herdr window. A terminal that `hc run --bg` starts reports a dark background until a window shows it.
+- 不要用 Claude Code 的 `dark-ansi` 主题，它的文字与白底的对比度只有 2.68。
+- 如果在 Codex 运行时切换了布局，要重开 Codex。
+- 从 Herdr 窗口里启动 Agent。`hc run --bg` 启动的终端在窗口显示它之前，会报告深色背景。
 
 <details>
-<summary>Use QQ sounds in other Herdr layouts</summary>
+<summary>在其他 Herdr 布局中也使用 QQ 提示音</summary>
 
-Set these `sounds` keys in `~/.config/herdr-app/settings.json`.
+在 `~/.config/herdr-app/settings.json` 的 `sounds` 中设置以下选项。
 
 ```json
 {
@@ -102,41 +105,45 @@ Set these `sounds` keys in `~/.config/herdr-app/settings.json`.
 </details>
 
 <details>
-<summary>Draw your Claude Code messages like old QQ (optional)</summary>
+<summary>让 Claude Code 里你发的消息像老 QQ（可选）</summary>
 
-The `qq2006-chat` plugin puts your name in green above each message you send, and the message on a pale green background. It needs Claude Code 2.1.333 or later. Install it on each machine that runs Claude Code.
+插件 `qq2006-chat` 会在你发的每条消息上方用绿字写出你的名字，消息本身用浅绿底。需要 Claude Code 2.1.333 或更新版本。每台运行 Claude Code 的机器都要单独安装。
 
 ```
 /plugin install qq2006-chat --marketplace wilbeibi/herdr-qq2006
 ```
 
-- The name is your login name. To change it, set `Your name` in `/config`.
-- The plugin changes only the drawing, never what the model reads. It changes no Claude Code setting. Agent output, expanded messages (ctrl+o) and what another agent sends with `hc send` stay as Claude Code draws them.
-- It draws in every Herdr terminal, not only under this layout: a plugin cannot see which layout is shown. Outside Herdr it draws nothing.
-- Codex, Antigravity and other agents are not supported.
+- 名字默认是登录名。要换的话，在 `/config` 里改 `Your name`。
+- 插件只改画法，不改模型读到的内容，也不改 Claude Code 的设置。Agent 的输出、展开的消息（ctrl+o）和其他 Agent 用 `hc send` 发来的消息保持 Claude Code 原来的样子。
+- 插件看不到当前是哪个布局，所以它在所有 Herdr 终端里都生效。在 Herdr 之外不起作用。
+- 不支持 Codex、Antigravity 等其他 Agent。
 
 </details>
 
 <details>
-<summary>Show which model Claude Code runs (optional)</summary>
+<summary>显示 Claude Code 当前用的模型（可选）</summary>
 
-The status bar shows the focused agent's logo and name. To show the model instead of the name for Claude Code, install the `qq2006-model` plugin on each machine that runs Claude Code. It needs Claude Code 2.1.333 or later and `hc` on the PATH.
+底部状态栏显示当前 Agent 的 logo 和名字。要让 Claude Code 显示模型名，在每台运行 Claude Code 的机器上安装插件 `qq2006-model`。需要 Claude Code 2.1.333 或更新版本，并且 PATH 里有 `hc`。
 
 ```
 /plugin install qq2006-model --marketplace wilbeibi/herdr-qq2006
 ```
 
-- Inside Herdr it runs `hc label <terminal> claude_model=<model>` when the session starts and when the model changes, and removes the label when you exit. It changes nothing else.
-- If Claude Code is killed, the label stays until the next session in that terminal. No other program's model is shown from it.
-- For other agents, set a label yourself: `hc label t7 model=gpt-5`.
+- 在 Herdr 里，会话开始和换模型时，它运行 `hc label <终端> claude_model=<模型>`；退出时删掉这个标签。它不改别的东西。
+- Claude Code 被强行结束时，标签会留到这个终端的下一次会话。其他程序不会显示这个模型。
+- 其他 Agent 要自己加标签：`hc label t7 model=gpt-5`。
 
 </details>
 
-See [RECIPE.md](RECIPE.md) for the full layout and sound behavior.
+完整的布局与音效说明见 [RECIPE.md](RECIPE.md)。
 
-## Credits
+## 致谢与声明
 
-- Layout and mod code use the [MIT License](LICENSE).
-- The bundled [Fusion Pixel 12px fonts](https://github.com/TakWolf/fusion-pixel-font) use the [SIL Open Font License](mods/qq2006/fonts/OFL.txt).
-- The QQ 2006 sprites, avatars, and sounds come from [mengkunsoft/QQ2006](https://github.com/mengkunsoft/QQ2006) and [LaplaceYoung/dsh-qq2006](https://github.com/LaplaceYoung/dsh-qq2006). This layout includes them for non-commercial display. Tencent holds the original copyrights.
-- The 8 role avatars are new drawings made by [tools/role-avatars.py](tools/role-avatars.py), under the MIT License.
+- 布局和 mod 代码采用 [MIT 协议](LICENSE)。
+- 内置的 [Fusion Pixel 12px 字体](https://github.com/TakWolf/fusion-pixel-font)采用 [SIL Open Font License](mods/qq2006/fonts/OFL.txt)。
+- QQ 2006 头像、界面切图和音效来自 [mengkunsoft/QQ2006](https://github.com/mengkunsoft/QQ2006) 和 [LaplaceYoung/dsh-qq2006](https://github.com/LaplaceYoung/dsh-qq2006)。素材仅用于非商业怀旧展示，原素材版权归腾讯所有。
+- 8 个角色头像是新画的，由 [tools/role-avatars.py](tools/role-avatars.py) 生成，采用 MIT 协议。
+
+## Upgrade
+
+[中文升级步骤](#升级方式) · [Upgrade instructions in English](README.en.md#upgrade)

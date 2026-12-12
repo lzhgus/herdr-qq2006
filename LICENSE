@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party assets notice:
-- mods/qq2006/fonts/*.ttf are Fusion Pixel Font 12px, licensed under SIL OFL 1.1 (see mods/qq2006/fonts/OFL.txt).
-- mods/qq2006/avatars/, mods/qq2006/img/, and mods/qq2006/sounds/ contain classic QQ 2006 nostalgic assets preserved by community tribute repositories; original rights remain with Tencent.

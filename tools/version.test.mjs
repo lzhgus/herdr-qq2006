@@ -107,7 +107,7 @@ test("UpdateWatch asks on a return, once per answer", () => {
 });
 
 test("the READMEs install the version the mod reports", () => {
-  for (const name of ["README.md", "README.zh-CN.md"]) {
+  for (const name of ["README.md", "README.en.md"]) {
     const text = readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
     const pins = text.match(/\bv\d+\.\d+\.\d+\b/g) ?? [];
     assert.ok(pins.length > 0, `${name} names no release`);

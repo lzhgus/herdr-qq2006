@@ -28,12 +28,14 @@ import {
   bevel,
   gradLayer,
   qqButton,
+  spriteButton,
   qqImg,
   qqIcon,
   qunIcons,
   qqAvatar,
   qqAvatarImg,
   avatarWho,
+  syncFaces,
   avatarPick,
   briefOf,
   openNeed,
@@ -44,6 +46,7 @@ import {
   placeText,
   wrapText,
   userNick,
+  isBusy,
   isMuted,
   toggleMute,
   sfx,
@@ -53,6 +56,11 @@ import { mainMenuHeight } from "./menu.js";
 import { childSessions, childStatus, rootSessions } from "./children.js";
 
 const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
+
+function buddyColor({ focused, pinned }) {
+  if (pinned) return focused ? "#ffe0e0" : "#c31836";
+  return focused ? C.listSelText : C.text;
+}
 
 function statusTag(st) {
   if (st === "blocked") return { text: "[等你回复]", color: C.busy };
@@ -252,13 +260,16 @@ export default class QQPanel {
     const address = it.agent.address;
     if (this.foldedAgents.has(address)) return [row];
     return [row, ...(this.children.get(address) ?? []).map(({ term, depth }) => {
+      const listed = this.listed.get(term.address);
+      const id = `qq-child-${scope}-${address}-${term.address}`;
+      if (listed) return this.renderMemberRow(listed, id, it.space?.machine, depth);
       const status = childStatus(term, this.listed);
       const tag = statusTag(status);
       const selected = this.shownAgent === term.address;
       const who = avatarWho(term.program, term.address, term);
       const name = term.name || term.template || term.program?.name || term.address;
       return h_flex()
-        .id(`qq-child-${scope}-${address}-${term.address}`)
+        .id(id)
         .w_full()
         .pl(u(20 + depth * 12))
         .pr(u(8))
@@ -269,12 +280,26 @@ export default class QQPanel {
         .cursor_pointer()
         .hover((s) => s.bg(selected ? C.listSelBg : C.listHover))
         .tooltip(wrapText(`${name}\n${term.address}`))
-        .on_click(() => run(this.listed.has(term.address) ? "pane.focus" : "terminal.peek", { terminal: term.address }))
+        .on_click(() => run("terminal.peek", { terminal: term.address }))
         .child(div().w(u(7)).h(u(10)).flex_none().border_l(1).border_b(1).border_color(C.drawerBorder))
         .child(qqAvatarImg(who, { size: 16 }))
         .child(div().flex_1().min_w(0).truncate().text_color(selected ? C.listSelText : C.sub).child(name))
         .child(div().flex_none().text_color(selected ? "#ffe58f" : tag.color).child(tag.text));
     })];
+  }
+
+  buddyMenu({ agent, pane, tab }, cx) {
+    cx.stop_propagation();
+    openQQMenu("buddy", "pointer", {
+      width: u(164),
+      height: 4 * u(22) + 6,
+      address: agent.address,
+      pinned: Boolean(agent.pinned),
+      pane: agent.pane,
+      tab: agent.tab,
+      settled: Boolean(tab?.settled),
+      cwd: pane?.cwd,
+    });
   }
 
   renderAgentRow(it, idx) {
@@ -300,6 +325,7 @@ export default class QQPanel {
       .cursor_pointer()
       .hover((s) => s.bg(isSel ? C.listSelBg : C.listHover))
       .tooltip(this.agentTip(it))
+      .on_mouse_down("right", (_e, cx) => this.buddyMenu(it, cx))
       .on_click(() => run("agent.focus", { terminal: agent.address }))
       .when(this.children.get(agent.address).length > 0, (el) => el.child(this.childFold(agent.address, idx)))
       .child(
@@ -327,7 +353,7 @@ export default class QQPanel {
                   .flex_1()
                   .min_w(0)
                   .truncate()
-                  .text_color(isSel ? C.listSelText : C.text)
+                  .text_color(buddyColor(agent))
                   .child(name),
               )
               .child(
@@ -373,7 +399,7 @@ export default class QQPanel {
     cx.notify();
   }
 
-  renderMemberRow(it, sp) {
+  renderMemberRow(it, id, machine, depth = 0) {
     const { agent, effStatus, tab, pane, term } = it;
     const who = avatarWho(agent.program, agent.address, term);
     const isSel = Boolean(agent.focused);
@@ -381,9 +407,9 @@ export default class QQPanel {
     const tag = statusTag(effStatus);
     const host = hostOf(agent.address);
     return h_flex()
-      .id(`qq-mem-${sp.id}-${agent.address}`)
+      .id(id)
       .w_full()
-      .pl(u(27))
+      .pl(u(depth ? 20 + depth * 12 : 27))
       .pr(u(8))
       .py(u(3))
       .gap(u(6))
@@ -394,19 +420,20 @@ export default class QQPanel {
       .cursor_pointer()
       .hover((s) => s.bg(isSel ? C.listSelBg : C.listHover))
       .tooltip(this.agentTip(it))
+      .on_mouse_down("right", (_e, cx) => this.buddyMenu(it, cx))
       .on_click(() => run("agent.focus", { terminal: agent.address }))
-      .when(this.children.get(agent.address).length > 0, (el) => el.child(this.childFold(agent.address, sp.id)))
+      .when(!depth && this.children.get(agent.address).length > 0, (el) => el.child(this.childFold(agent.address, id)))
       .child(avatarPick(who, qqAvatarImg(who, { size: 16 })))
       .child(
         div()
           .flex_1()
           .min_w(0)
           .truncate()
-          .text_color(isSel ? C.listSelText : C.text)
+          .text_color(buddyColor(agent))
           .child(sessionLabel(tab, pane) || agent.program?.name || agent.app || "好友"),
       )
       // The drawer names the group's machine; an agent can be on another one (hc run --on).
-      .when(host !== (sp.machine ?? null), (el) =>
+      .when(host !== (machine ?? null), (el) =>
         el.child(div().flex_none().text_color(isSel ? "#dceeff" : C.dim).child(hostName(host))),
       )
       .child(
@@ -446,7 +473,7 @@ export default class QQPanel {
     const rows = [this.renderSpaceRow(sp, icon, members, open)];
     if (!open) return rows;
     if (members.length) return rows.concat(rootSessions(members, this.children).flatMap((it) =>
-      this.withChildren(it, this.renderMemberRow(it, sp), sp.id)));
+      this.withChildren(it, this.renderMemberRow(it, `qq-mem-${sp.id}-${it.agent.address}`, sp.machine), sp.id)));
     return rows.concat(
       div().pl(u(27)).pr(u(8)).py(u(3)).text_color(C.dim).child("群里还没有 Agent"),
     );
@@ -580,6 +607,7 @@ export default class QQPanel {
     const allTerms = terminals() ?? [];
     const allPanes = panes() ?? [];
     const termByAddr = new Map(allTerms.map((t) => [t.address, t]));
+    syncFaces(allAgents, termByAddr);
     const paneById = new Map(allPanes.map((p) => [p.pane, p]));
     const spaceById = new Map(allSpaces.map((s) => [s.id, s]));
     const qunById = qunIcons(allSpaces.map((s) => s.id));
@@ -603,12 +631,19 @@ export default class QQPanel {
       };
     });
 
-    items.sort((a, b) => (RANK[b.effStatus] ?? 0) - (RANK[a.effStatus] ?? 0));
+    items.sort(
+      (a, b) =>
+        Number(Boolean(b.agent.pinned)) - Number(Boolean(a.agent.pinned)) ||
+        (RANK[b.effStatus] ?? 0) - (RANK[a.effStatus] ?? 0),
+    );
     this.listed = new Map(items.map((it) => [it.agent.address, it]));
     this.children = new Map(items.map((it) => [it.agent.address, childSessions(allTerms, it.agent.address)]));
     this.shownAgent = focused()?.agent;
     const roots = rootSessions(items, this.children);
-    setAgentOrder(roots.map((x) => x.agent.address));
+    for (const address of this.foldedAgents) {
+      if (!this.children.get(address)?.length) this.foldedAgents.delete(address);
+    }
+    setAgentOrder(items.map((x) => x.agent.address));
     this.checkSounds(items);
 
     const waiting = items.filter((x) => x.effStatus === "blocked");
@@ -623,6 +658,7 @@ export default class QQPanel {
 
     const mac = appWindow()?.platform === "macos";
     const muted = isMuted();
+    const busy = isBusy();
 
     // 1. Classic Glossy QQ Title Bar
     const header = h_flex()
@@ -654,11 +690,28 @@ export default class QQPanel {
               .child("QQ 2006"),
           )
           .child(
-            div()
+            h_flex()
+              .id("qq-presence")
               .flex_none()
+              .items_center()
+              .gap(u(3))
+              .px(u(3))
+              .h(u(19))
+              .rounded(2)
               .text_size(u(12))
-              .text_color("#d7ecff")
-              .child("在线"),
+              .text_color(C.white)
+              .cursor_pointer()
+              .hover((s) => s.bg("#1254a2"))
+              .tooltip(busy ? "切换为在线，解除 QQ 提示音静音" : "切换为忙碌，静音 QQ 提示音")
+              .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+              .on_click((_e, cx) => {
+                toggleMute();
+                cx.notify();
+              })
+              .child(busy
+                ? qqIcon("sound-off", 13)
+                : div().w(u(8)).h(u(8)).rounded(u(4)).border(1).border_color(C.white).bg("#38d463"))
+              .child(busy ? "忙碌" : "在线"),
           ),
       );
 
@@ -899,23 +952,15 @@ export default class QQPanel {
       .border_color(C.drawerBorder)
       .child(gradLayer("#deecfa", "#b4d0ee", 180))
       .child(
-        div()
-          .id("qq-btn-menu")
-          .w(u(65))
-          .h(u(24))
-          .flex_none()
-          .cursor_pointer()
-          .hover((s) => s.opacity(0.9))
+        spriteButton("qq-btn-menu", "menu-btn", 65, 24)
           .tooltip("QQ 主菜单 (原版音效试听 / 切换皮肤 / 新建)")
-          .on_mouse_down("left", (_e, c) => c.stop_propagation())
           .on_click((e) => {
             sfx("folder");
             const pos = e?.position ?? { x: 10, y: 420 };
             // Above the button, and no taller than the room there: the menu's list scrolls when it is cut.
             const height = Math.min(mainMenuHeight(), Math.max(u(120), pos.y - 44));
             openQQMenu("main", { x: 8, y: Math.max(40, pos.y - 4 - height) }, { width: u(266), height });
-          })
-          .child(qqImg("menu-btn.png", 65, 24)),
+          }),
       )
       .child(
         qqButton(

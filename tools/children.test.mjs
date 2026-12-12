@@ -26,3 +26,13 @@ test("QQ lists live helpers under their parent, including remote grandchildren",
   assert.deepEqual(rootSessions([items[1]], children), [items[1]]);
   assert.deepEqual(childSessions(terminals, "missing"), []);
 });
+
+test("pinning a child keeps it at the top even when its parent is folded", () => {
+  const child = { agent: { address: "helper", pinned: true } };
+  const parent = { agent: { address: "parent" } };
+  const children = new Map([
+    ["parent", [{ term: { address: "helper" }, depth: 1 }]],
+    ["helper", []],
+  ]);
+  assert.deepEqual(rootSessions([child, parent], children), [child, parent]);
+});
