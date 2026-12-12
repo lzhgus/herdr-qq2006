@@ -4,7 +4,9 @@
 
 import { div, svg, image, PathBuilder, Background } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { settings, shared, setShared, playSound, openOverlay, closeOverlay, home } from "herdr";
+import { agents, terminals, settings, shared, setShared, playSound, openOverlay, closeOverlay, home } from "herdr";
+import { AV_IDS, SUITS, allocateFaces, avatarWho, briefOf, choice, scopes, sessionKey, withChoice, resolve } from "./identity.js";
+export { briefOf, avatarWho, modelOf, suitName } from "./identity.js";
 import { BASE, sizeOf, scaled } from "./size.js";
 
 export const MOD = "qq2006";
@@ -109,17 +111,6 @@ export const C = {
 
 // ---- Brief helper (compatible with ~/.config/bin/herdr-titles)
 
-export function briefOf(term) {
-  if (!term?.status) return null;
-  try {
-    const b = JSON.parse(term.labels?.brief ?? "");
-    if (!b || !b.goal || b.pid !== term.foreground?.pid) return null;
-    return { ...b, stale: term.status !== "working" && (b.turn !== term.turn || b.st === "working") };
-  } catch (_e) {
-    return null;
-  }
-}
-
 export function openNeed(term) {
   if (term?.status === "working") return "";
   const b = briefOf(term);
@@ -140,6 +131,7 @@ const clean = (s) =>
     .trim();
 
 export function sessionLabel(tab, pane) {
+  if (pane?.name) return pane.name;
   if (!tab) return pane?.title || "聊天窗口";
   const prog = pane?.program?.name;
   const live = clean(pane?.title);
@@ -211,11 +203,13 @@ export function userNick() {
 // ---- Sounds (real classic QQ MP3s!)
 
 export function isMuted() {
-  return shared("qq2006.mute") === true || settings()?.sounds?.enabled === false;
+  return isBusy() || settings()?.sounds?.enabled === false;
 }
 
+export const isBusy = () => shared("qq2006.mute") === true;
+
 export function toggleMute() {
-  setShared("qq2006.mute", shared("qq2006.mute") !== true);
+  setShared("qq2006.mute", !isBusy());
 }
 
 // Only the QQ layout (or a clone named qq2006-*) may make QQ sounds, or have its blocks resized.
@@ -331,29 +325,34 @@ export function qqButton(id, content, onClick, o = {}) {
   return b;
 }
 
-// Authentic QQ glossy titlebar control buttons (16x16 / 17x16 PNG sprites!)
-const CTRL_SPRITE = {
-  min: ["btn-min.png", 16, 16],
-  max: ["btn-max.png", 17, 16],
-  restore: ["btn-restore.png", 17, 16],
-  close: ["btn-close.png", 17, 16],
-};
-
-export function winCtrl(id, kind, onClick, tip) {
-  const [file, w, h] = CTRL_SPRITE[kind] ?? CTRL_SPRITE.close;
-  let el = div()
+// GPUI hover/active styles cannot change an image source. Reveal the next
+// sprite underneath, keeping one fixed hit area even when the pointer leaves.
+export function spriteButton(id, stem, w, h) {
+  const layer = () => div().absolute().top(0).left(0).size_full();
+  return div()
     .id(id)
+    .relative()
     .w(u(w))
     .h(u(h))
     .flex_none()
     .cursor_pointer()
-    .hover((s) => s.opacity(0.85))
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-    .on_click((e, cx) => {
-      sfx("folder");
-      onClick?.(e, cx);
-    })
-    .child(image(`${ASSETS}/img/${file}`).w(u(w)).h(u(h)));
+    .child(qqImg(`${stem}-down.png`, w, h))
+    .child(
+      layer()
+        .id(`${id}-face`)
+        .active((s) => s.opacity(0))
+        .child(qqImg(`${stem}-hover.png`, w, h))
+        .child(layer().hover((s) => s.opacity(0)).child(qqImg(`${stem}.png`, w, h))),
+    );
+}
+
+export function winCtrl(id, kind, onClick, tip) {
+  const el = spriteButton(id, `btn-${kind}`, kind === "min" ? 16 : 17, 16).on_click((e, cx) => {
+    cx.stop_propagation();
+    sfx("folder");
+    onClick?.(e, cx);
+  });
   return tip ? el.tooltip(tip) : el;
 }
 
@@ -376,13 +375,6 @@ export function programIcon(program, size = 14) {
   return program.tint
     ? svg(program.icon).size(u(size)).flex_none().text_color(C.text)
     : image(program.icon).w(u(size)).h(u(size)).flex_none();
-}
-
-/** The model an agent runs, or "": what it reported itself (`claude_model` for program `claude`),
- *  else the `model` label a person set. */
-export function modelOf(program, term) {
-  const reported = program?.key ? term?.labels?.[`${program.key}_model`] : "";
-  return String(reported || term?.labels?.model || "").trim();
 }
 
 // Fallback notice line for a terminal with no brief. The joke goes first: narrow panes cut the end.
@@ -427,128 +419,80 @@ export function qunIcons(ids) {
   return out;
 }
 
-// 24 curated original QQ 2006 40x40 classic avatars!
-const AV_POOL = [54, 79, 36, 52, 17, 57, 11, 19, 26, 33, 41, 44, 46, 60, 100, 12, 28, 66, 80, 93, 96, 2, 3, 1];
-
-// Drawn by tools/role-avatars.py. Not in AV_POOL: a longer pool would move every hashed face.
-const AV_ROLES = ["coder", "reviewer", "tester", "researcher", "writer", "ops", "designer", "planner"];
-const ROLE_ALIASES = {
-  code: "coder",
-  review: "reviewer",
-  test: "tester",
-  research: "researcher",
-  write: "writer",
-  design: "designer",
-  plan: "planner",
-};
-
-/** Every avatar the picker offers. */
-export const AV_IDS = [...AV_POOL, ...AV_ROLES];
-export const AV_PER_ROW = 8;
-const AV_MENU_W = 350;
-// What menu.js avatarItems draws: a title, the scope rows, 恢复默认, two separators, and the rows of
-// avatars (a 32px picture in a 1px frame with 1px around it, 2px under each row). 2px are spare.
-const avatarMenuHeight = (scopes) =>
-  menuHeight({ titles: 1, items: scopes + 1, seps: 2 }) + Math.ceil(AV_IDS.length / AV_PER_ROW) * (u(32) + 4 + u(2)) + 2;
-
-// Chosen avatars (persisted): { term: {<address>: {id, born}}, role, model, kind: {<name>: id} }.
-// Only the picker writes it. A different shape needs a new key.
 const AV_CHOICES = "qq2006.avatars.v1";
+const SUIT_CHOICES = "qq2006.suits.v1";
+const keyFor = (suit) => suit ? SUIT_CHOICES : AV_CHOICES;
 
-const labelName = (v) => String(v ?? "").trim().toLowerCase();
-
-/** What an avatar depends on. `seed` stands in for the address where there is no terminal. */
-export function avatarWho(program, address, term, seed = "") {
-  return {
-    address: address ?? null,
-    born: term?.created_ms ?? null,
-    key: (program?.key ?? "").toLowerCase(),
-    name: program?.name ?? "",
-    agent: Boolean(program?.agent),
-    shell: Boolean(program?.shell),
-    role: labelName(term?.labels?.role),
-    model: labelName(term?.labels?.model),
-    seed: address ?? seed,
-  };
+// The views share this module. Keep only live assignments, never picker preferences.
+let roster = new Map();
+export function syncFaces(live, byAddress) {
+  const people = live.map((a) => avatarWho(a.program, a.address, byAddress.get(a.address)));
+  roster = allocateFaces(people, shared(AV_CHOICES), roster);
 }
 
-function hashedAvatar({ key, shell, seed }) {
-  if (key === "shell" || shell) return 1; // Classic QQ penguin
-  // Hash seed so multiple Claude/Codex/Antigravity agents each get their own iconic QQ avatar!
-  let h = 0;
-  const str = `${key}:${seed}`;
-  for (let i = 0; i < str.length; i++) h = (h * 33 + str.charCodeAt(i)) | 0;
-  return AV_POOL[Math.abs(h) % (AV_POOL.length - 1)];
-}
-
-/** The avatar set for one scope ("term", "role", "model" or "kind"), or null. */
-export function avatarSetFor(who, scope) {
-  const at = { term: who.address, role: who.role, model: who.model, kind: who.key }[scope];
-  if (!at) return null;
-  let v = shared(AV_CHOICES)?.[scope]?.[at];
-  if (scope === "term") {
-    // A reused address is another terminal: its choice doesn't carry over.
-    if (v?.born != null && who.born != null && v.born !== who.born) return null;
-    v = v?.id;
-  }
-  return AV_IDS.includes(v) ? v : null;
-}
-
-function roleAvatar({ agent, role }) {
-  const id = Object.hasOwn(ROLE_ALIASES, role) ? ROLE_ALIASES[role] : role;
-  return agent && AV_ROLES.includes(id) ? id : null;
-}
-
-/** Which avatar, and the scope it was chosen for (null: not chosen). */
 export function avatarOf(who) {
-  for (const scope of ["term", "role", "model", "kind"]) {
-    const id = avatarSetFor(who, scope);
-    if (id !== null) return { id, scope };
+  // A tab or toast can be drawn before the buddy panel.
+  if (who.job && who.project && who.address && !roster.has(sessionKey(who))) {
+    syncFaces(agents(), new Map(terminals().map((t) => [t.address, t])));
   }
-  return { id: roleAvatar(who) ?? hashedAvatar(who), scope: null };
+  return resolve(who, shared(AV_CHOICES), shared(SUIT_CHOICES), roster);
 }
 
-/** Sets (or with id null, clears) one scope. A wider one also drops this terminal's own
- *  choice, which would hide what was just picked. */
-export function chooseAvatar(who, scope, id) {
-  const all = shared(AV_CHOICES) ?? {};
-  const at = { term: who.address, role: who.role, model: who.model, kind: who.key }[scope];
-  if (!at) return;
-  const part = { ...all[scope] };
-  if (id === null) delete part[at];
-  else part[at] = scope === "term" ? { id, born: who.born } : id;
-  const next = { ...all, [scope]: part };
-  if (scope !== "term" && id !== null && who.address) {
-    next.term = { ...all.term };
-    delete next.term[who.address];
-  }
-  setShared(AV_CHOICES, next);
+export function avatarSetFor(who, scope, suit) {
+  return choice(shared(keyFor(suit)), who, scope, suit);
+}
+
+export function chooseAvatar(who, scope, id, suit) {
+  const key = keyFor(suit);
+  setShared(key, withChoice(shared(key), who, scope, id));
 }
 
 export function avatarImg(id, { size = 16 } = {}) {
-  return image(`${ASSETS}/avatars/${id}.png`).flex_none().w(u(size)).h(u(size));
+  const src = String(id).startsWith("look-") ? "looks/" + id.slice(5) + "-face" : "avatars/" + id;
+  return image(ASSETS + "/" + src + ".png").flex_none().w(u(size)).h(u(size));
+}
+
+export function suitImg(id, width, height, brand) {
+  const path = id === "classic" ? "img/show1.gif"
+    : id.startsWith("work-") ? "wardrobe/" + id.slice(5) + "-" + brand + ".webp"
+    : "looks/" + id + ".png";
+  // GPUI paints at the image's natural aspect ratio from its top left.
+  const ratio = id.startsWith("work-") ? 536 / 286 : 394 / 244;
+  const w = Math.min(width, Math.floor(height / ratio));
+  return h_flex().flex_none().w(width).h(height).items_center().justify_center()
+    .child(image(ASSETS + "/" + path).flex_none().w(w).h(Math.round(w * ratio)));
 }
 
 export function qqAvatarImg(who, opts) {
   return avatarImg(avatarOf(who).id, opts);
 }
 
-/** Right click on an agent's avatar opens the picker. */
-export function avatarPick(who, el) {
+// The picker and its popup use the same grid measurements.
+export function pickerGrid(suit) {
+  return suit
+    ? { ids: SUITS, columns: 7, w: 38, h: 70 }
+    : { ids: AV_IDS, columns: 8, w: 32, h: 32 };
+}
+
+export function avatarPick(who, el, suit = false) {
   if (!who.address || !who.agent) return el;
-  return div()
-    .flex_none()
-    .on_mouse_down("right", (_e, cx) => {
-      cx.stop_propagation();
-      const scopes = 2 + Boolean(who.role) + Boolean(who.model);
-      openQQMenu("avatar", "pointer", { width: u(AV_MENU_W), height: avatarMenuHeight(scopes), who });
-    })
-    .child(el);
+  const open = (_e, cx) => {
+    cx.stop_propagation();
+    const { ids, columns, h } = pickerGrid(suit);
+    const count = Object.values(scopes(who)).filter(Boolean).length;
+    const rows = Math.ceil(ids.length / columns);
+    const height = menuHeight({ titles: 1, items: count + 1, seps: 2 }) + rows * (u(h) + 4 + u(2)) + 2;
+    openQQMenu(suit ? "suit" : "avatar", "pointer", { width: u(350), height, who });
+  };
+  const target = div().flex_none().on_mouse_down("right", open);
+  if (suit) target.id("qq-pick-suit").cursor_pointer().tooltip("更换 QQ 秀").on_click(open);
+  return target.child(el);
 }
 
 /** Authentic 40x40 QQ avatar in classic square frame; bounces when flashing! */
 export function qqAvatar(who, { size = 26, flash = false, status = null } = {}) {
-  const img = qqAvatarImg(who, { size });
+  const look = avatarOf(who);
+  const img = avatarImg(look.id, { size });
   const side = u(size); // the picture; its 1px frame is added below
   const dot = u(7);
   const dotColor =
@@ -560,9 +504,12 @@ export function qqAvatar(who, { size = 26, flash = false, status = null } = {}) 
     .w(side + 2)
     .h(side + 2)
     .border(1)
-    .border_color(flash ? C.flashBorder : "#4b7cb5")
+    .border_color(who.color ?? (flash ? C.flashBorder : "#4b7cb5"))
     .bg(C.white)
     .child(img)
+    .when(Boolean(who.job) && !look.scope && size >= 26, (el) =>
+      el.child(div().absolute().left(-1).bottom(-1).child(qqIcon("job-" + who.job, 12))),
+    )
     .when(Boolean(dotColor), (el) =>
       el.child(
         div()

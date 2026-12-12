@@ -1,8 +1,9 @@
-// QQ 2006 skin for Herdr — one mod, six roles:
+// QQ 2006 skin for Herdr:
 //   panel  left QQ main buddy panel (好友列表 / QQ群 / 音效通知)
 //   tabs   top QQ merged chat window tab strip
 //   chat   pane header ("与 xxx 聊天中" + QQ 黄色安全提示/Brief 条)
 //   status bottom QQ 3D sunken status bar
+//   show   optional QQ 秀 sidebar
 //   menu   classic QQ vertical-blue-banner popup menu (音效试听 / 新建 / 字号 / 换肤)
 //   toast  classic QQ bottom-right system message popup (also default when Herdr invokes toast)
 
@@ -13,6 +14,7 @@ import QQPanel from "./panel.js";
 import QQTabs from "./tabs.js";
 import QQChatHeader from "./chat.js";
 import QQStatus from "./status.js";
+import QQShow from "./show.js";
 import QQMenu from "./menu.js";
 import QQToast from "./toast.js";
 import QQUpdate from "./update.js";
@@ -22,6 +24,7 @@ const ROLES = {
   tabs: QQTabs,
   chat: QQChatHeader,
   status: QQStatus,
+  show: QQShow,
   menu: QQMenu,
   toast: QQToast,
   update: QQUpdate,

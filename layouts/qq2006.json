@@ -101,6 +101,18 @@
         }
       ],
       "resizable": false
+    },
+    {
+      "id": "qq-show",
+      "type": "block",
+      "hidden": true,
+      "size": { "px": 174 },
+      "min": 174,
+      "max": 260,
+      "content": {
+        "mod": "qq2006",
+        "props": { "role": "show" }
+      }
     }
   ],
   "background": "#8eb6e3",

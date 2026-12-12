@@ -3,11 +3,12 @@
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { props, closeOverlay, run, layouts, shared, setShared, knownAgents, checking, notify } from "herdr";
+import { props, closeOverlay, run, layouts, shared, setShared, knownAgents, checking, notify, agents } from "herdr";
 import {
   C,
-  AV_IDS,
-  AV_PER_ROW,
+  pickerGrid,
+  suitImg,
+  suitName,
   SIZE_KEY,
   u,
   readSize,
@@ -91,10 +92,11 @@ export default class QQMenu {
   }
 
   // Right click on an agent's avatar: whose avatar to change, then the grid.
-  avatarItems(who) {
+  avatarItems(who, suit) {
+    const { ids, columns, w, h } = pickerGrid(suit);
     const now = avatarOf(who);
-    const scope = this.scope ?? now.scope ?? "term";
-    const set = avatarSetFor(who, scope);
+    const scope = this.scope ?? (suit ? now.suitScope : now.scope) ?? "term";
+    const set = avatarSetFor(who, scope, suit);
     const row = (id, text) =>
       this.item(
         `av-for-${id}`,
@@ -111,36 +113,38 @@ export default class QQMenu {
         true,
       );
 
-    const items = [this.secTitle("更换头像"), row("term", "只换这一个")];
+    const items = [this.secTitle(suit ? "更换 QQ 秀" : "更换头像"), row("term", "只换这一个")];
+    if (who.project) items.push(row("project", `这个目录 · ${who.folder}`));
     if (who.role) items.push(row("role", `所有角色为 ${who.role} 的`));
     if (who.model) items.push(row("model", `所有模型为 ${who.model} 的`));
     if (who.key) items.push(row("kind", `所有 ${who.name || who.key}`));
     items.push(this.sep());
-    for (let i = 0; i < AV_IDS.length; i += AV_PER_ROW) {
+    for (let i = 0; i < ids.length; i += columns) {
       items.push(
         h_flex()
           .px(u(8))
           .gap(u(2))
           .pb(u(2))
           .children(
-            AV_IDS.slice(i, i + AV_PER_ROW).map((id) =>
+            ids.slice(i, i + columns).map((id) =>
               div()
                 .id(`qq-av-${id}`)
-                .w(u(32) + 4)
-                .h(u(32) + 4)
+                .w(u(w) + 4)
+                .h(u(h) + 4)
                 .flex_none()
                 .p(1)
                 .border(1)
-                .border_color(id === now.id ? C.frameOuter : C.listBg)
-                .bg(id === now.id ? C.listHover : C.listBg)
+                .border_color(id === (suit ? now.outfit : now.id) ? C.frameOuter : C.listBg)
+                .bg(id === (suit ? now.outfit : now.id) ? C.listHover : C.listBg)
                 .cursor_pointer()
                 .hover((s) => s.border_color(C.flashBorder))
                 .on_click(() => {
-                  chooseAvatar(who, scope, id);
+                  chooseAvatar(who, scope, id, suit);
                   sfx("folder");
                   this.close();
                 })
-                .child(avatarImg(id, { size: 32 })),
+                .when(suit && Boolean(suitName(id)), (el) => el.tooltip(suitName(id)))
+                .child(suit ? suitImg(id, u(w), u(h), who.brand) : avatarImg(id, { size: w })),
             ),
           ),
       );
@@ -149,7 +153,7 @@ export default class QQMenu {
     if (set !== null) {
       items.push(
         this.item("av-reset", div().w(u(16)).flex_none(), "恢复默认", () => {
-          chooseAvatar(who, scope, null);
+          chooseAvatar(who, scope, null, suit);
           sfx("folder");
         }),
       );
@@ -164,6 +168,26 @@ export default class QQMenu {
   render(_cx) {
     const p = props() ?? {};
     const kind = p.kind ?? "main";
+    if (kind === "buddy") {
+      const action = (id, icon, label, perform) =>
+        this.item(id, qqImg(icon, 16), label, (_e, cx) => {
+          // Close before pane.rename opens its keyboard prompt. Never target the focused pane by default.
+          this.close();
+          if (agents().some((a) => a.address === p.address && a.pane === p.pane && a.tab === p.tab)) perform(cx);
+        }, true);
+      const list = v_flex().size_full()
+        .child(action("pin", "qq.png", p.pinned ? "取消置顶" : "置顶好友", () =>
+          run("terminal.pin", { terminal: p.address, pinned: !p.pinned })))
+        .child(action("rename", "tb-font.png", "修改备注", () => run("pane.rename", { pane: p.pane })))
+        .child(p.settled
+          ? action("restore", "friend.png", "展开会话", () => run("agent.focus", { terminal: p.address }))
+          : action("settle", "qq-off.png", "收起会话", () => run("tab.settle", { id: p.tab })))
+        .child(p.cwd
+          ? action("copy", "tb-sendfile.png", "复制目录路径", (cx) => cx.write_to_clipboard(p.cwd))
+          : div().h(u(22)).pl(u(31)).text_color(C.dim).child("无目录路径"));
+      return qqRoot(bevel("frame", list, { bg: C.listBg }).size_full());
+    }
+
     if (kind === "space-context") {
       const item = this.newSpaceItem("context-new-sp", "创建一个群");
       return qqRoot(bevel("frame", item, { bg: C.listBg }).size_full());
@@ -182,8 +206,8 @@ export default class QQMenu {
     const curPreset = shared("qq2006.preset") ?? "classic";
 
     const items = [];
-    if (kind === "avatar") {
-      items.push(...this.avatarItems(p.who ?? avatarWho(null)));
+    if (kind === "avatar" || kind === "suit") {
+      items.push(...this.avatarItems(p.who ?? avatarWho(null), kind === "suit"));
     } else if (kind === "new") {
       items.push(this.secTitle("发起新对话 (Agent / 终端)"));
       items.push(

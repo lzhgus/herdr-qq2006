@@ -5,7 +5,8 @@
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { panes, terminals, spaces, agents, props, run, notify } from "herdr";
+import { panes, terminals, spaces, agents, props, run } from "herdr";
+import { Nudge } from "./nudge.js";
 import {
   C,
   u,
@@ -28,7 +29,9 @@ import {
 } from "./kit.js";
 
 export default class QQChatHeader {
-  init() {}
+  init() {
+    this.nudge = new Nudge();
+  }
 
   toolBtn(id, imgFile, tip, onClick) {
     return div()
@@ -46,11 +49,11 @@ export default class QQChatHeader {
       .hover((s) => s.bg("#e2f0ff").border_color(C.drawerBorder))
       .tooltip(tip)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click(() => onClick?.())
+      .on_click((_e, cx) => onClick(cx))
       .child(qqImg(imgFile, 16));
   }
 
-  render(_cx) {
+  render(cx) {
     const id = props()?.pane;
     const p = (panes() ?? []).find((x) => x.pane === id);
     const term = p?.terminal ? (terminals() ?? []).find((t) => t.address === p.terminal) : null;
@@ -61,7 +64,9 @@ export default class QQChatHeader {
     const zoomed = Boolean(p?.zoomed);
     const brief = briefOf(term);
     const need = openNeed(term);
-    const effStatus = shownStatus((agents() ?? []).find((a) => a.pane === id), term);
+    const agent = (agents() ?? []).find((a) => a.pane === id);
+    const effStatus = shownStatus(agent, term);
+    const shaking = this.nudge.active(effStatus === "blocked" ? agent?.since : null, Date.now(), cx);
 
     const peer = sessionLabel(tab, p);
     const prog = p?.program?.name ?? "";
@@ -109,15 +114,16 @@ export default class QQChatHeader {
           .px(u(6))
           .gap(u(6))
           .items_center()
-          .child(qqImg("qq.png", 16))
           .child(
-            div()
+            h_flex()
+              .relative()
               .flex_1()
               .min_w(0)
-              .truncate()
-              .text_size(u(12))
-              .text_color(C.white)
-              .child(titleStr),
+              .gap(u(6))
+              .items_center()
+              .when(shaking, (el) => el.loop("left", { from: -u(3), to: u(3), period: 144 }))
+              .child(qqImg("qq.png", 16))
+              .child(div().flex_1().min_w(0).truncate().text_size(u(12)).text_color(C.white).child(titleStr)),
           )
           .when(Boolean(statusBadge), (el) =>
             el.child(
@@ -240,9 +246,10 @@ export default class QQChatHeader {
             }),
           )
           .child(
-            this.toolBtn(`qq-nudge-${id}`, "tb-nudge.png", "发送窗口抖动!", () => {
+            this.toolBtn(`qq-nudge-${id}`, "tb-nudge.png", "预览窗口抖动 (仅本机)", (cx) => {
               sfx("security", true);
-              notify({ title: "窗口抖动", body: `你向「${peer}」发送了一个窗口抖动!`, level: "warning" });
+              this.nudge.preview(Date.now());
+              cx.notify();
             }),
           )
           .child(
