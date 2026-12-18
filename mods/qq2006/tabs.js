@@ -2,7 +2,8 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, terminals, run, layout } from "herdr";
+import { spaces, panes, terminals, run } from "herdr";
+import { dockState, toggleDock, PAGE } from "./dock.js";
 import {
   C,
   ASSETS,
@@ -34,7 +35,8 @@ export default class QQTabs {
     const allPanes = panes() ?? [];
     const termByAddr = new Map((terminals() ?? []).map((t) => [t.address, t]));
     const visibleTabs = (sp?.tabs ?? []).filter((t) => !t.settled);
-    const show = layout()?.children?.find((node) => node.id === "qq-show");
+    const dock = dockState();
+    const onShow = dock.shown && dock.page === PAGE.show;
 
     const tabEls = visibleTabs.map((t, idx) => {
       const lead = leadPane(allPanes, t.id);
@@ -181,12 +183,12 @@ export default class QQTabs {
                 .gap(u(4))
                 .items_center()
                 .child(newBtn)
-                .when(Boolean(show), (el) =>
+                .when(dock.present, (el) =>
                   el.child(qqButton(
                     "qq-toggle-show",
                     h_flex().gap(u(3)).items_center().child(qqImg("show.png", 16)).child("QQ秀"),
-                    () => run("layout.toggle", { id: show.id }),
-                    { h: 22, px: 5, active: !show.hidden, tooltip: show.hidden ? "展开 QQ 秀" : "收起 QQ 秀" },
+                    () => toggleDock(PAGE.show),
+                    { h: 22, px: 5, active: onShow, tooltip: onShow ? "收起 QQ 秀" : "展开 QQ 秀" },
                   )),
                 )
                 .child(layoutBtn),

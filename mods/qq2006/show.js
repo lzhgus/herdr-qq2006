@@ -1,9 +1,9 @@
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { Nudge } from "./nudge.js";
-import { agents, focused, panes, run, spaces, terminals } from "herdr";
+import { agents, focused, panes, spaces, terminals } from "herdr";
 import {
-  ASSETS, C, u, qqRoot, bevel, gradLayer, qqImg, winCtrl, sessionLabel, userNick, hostOf, placeText,
+  ASSETS, C, u, qqRoot, bevel, gradLayer, qqImg, sessionLabel, userNick, hostOf, placeText,
   avatarWho, avatarOf, avatarPick, suitImg, suitName, shownStatus, typingDots,
 } from "./kit.js";
 
@@ -66,12 +66,6 @@ export default class QQShow {
     const who = agent && avatarWho(agent.program, agent.address, term);
     const status = shownStatus(agent, term);
     const waitingLong = this.nudge.overdue(status === "blocked" ? agent?.since : null, Date.now(), cx);
-    const bar = h_flex().relative().w_full().h(u(26)).flex_none()
-      .child(gradLayer(C.titleTop, C.titleBot))
-      .child(h_flex().relative().size_full().items_center().px(u(6)).gap(u(5))
-        .child(qqImg("show.png", 16))
-        .child(div().flex_1().text_color(C.white).child("QQ 秀"))
-        .child(winCtrl("qq-hide-show", "close", () => run("layout.hide", { id: "qq-show" }), "收起 QQ 秀")));
     const cards = v_flex().id("qq-show-cards").flex_1().min_h(0).p(u(4)).gap(u(4)).overflow_y_scrollbar()
       .child(portrait("对方形象", sessionLabel(tab, pane), who, status, waitingLong))
       .child(v_flex().w_full().flex_none().bg(C.listBg).border(1).border_color(C.drawerBorder)
@@ -79,6 +73,6 @@ export default class QQShow {
         .child(label(space?.name || "暂无空间"))
         .when(Boolean(place), (el) => el.child(label(place))))
       .child(portrait("我的形象", userNick()));
-    return qqRoot(bevel("frame", v_flex().size_full().child(bar).child(cards), { bg: C.frameFace }).size_full());
+    return qqRoot(bevel("frame", v_flex().size_full().child(cards), { bg: C.frameFace }).size_full());
   }
 }

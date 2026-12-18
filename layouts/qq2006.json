@@ -104,15 +104,57 @@
     },
     {
       "id": "qq-show",
-      "type": "block",
+      "type": "column",
       "hidden": true,
       "size": { "px": 174 },
       "min": 174,
-      "max": 260,
-      "content": {
-        "mod": "qq2006",
-        "props": { "role": "show" }
-      }
+      "max": 560,
+      "resizable": false,
+      "background": "#cde0f5",
+      "children": [
+        {
+          "id": "qq-dock-bar",
+          "type": "block",
+          "size": { "px": 26 },
+          "content": {
+            "mod": "qq2006",
+            "props": { "role": "dock" }
+          }
+        },
+        {
+          "id": "qq-dock",
+          "type": "stack",
+          "active": "qq-dock-show",
+          "children": [
+            {
+              "id": "qq-dock-show",
+              "type": "block",
+              "content": {
+                "mod": "qq2006",
+                "props": { "role": "show" }
+              }
+            },
+            {
+              "id": "qq-dock-files",
+              "type": "block",
+              "background": "#f5faff",
+              "content": {
+                "mod": "qq2006",
+                "props": { "role": "files" }
+              }
+            },
+            {
+              "id": "qq-dock-changes",
+              "type": "block",
+              "background": "#f5faff",
+              "content": {
+                "mod": "changes",
+                "props": { "bare": true }
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "background": "#8eb6e3",

@@ -7,6 +7,7 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { panes, terminals, spaces, agents, props, run } from "herdr";
 import { Nudge } from "./nudge.js";
+import { toggleDock, PAGE } from "./dock.js";
 import {
   C,
   u,
@@ -250,6 +251,20 @@ export default class QQChatHeader {
               sfx("security", true);
               this.nudge.preview(Date.now());
               cx.notify();
+            }),
+          )
+          .child(
+            this.toolBtn(`qq-files-${id}`, "tb-group.png", "群共享 (当前目录的文件)", () => {
+              sfx("folder");
+              run("pane.focus", { pane: id });
+              toggleDock(PAGE.files);
+            }),
+          )
+          .child(
+            this.toolBtn(`qq-changes-${id}`, "tb-sendfile.png", "传送文件 (还没提交的 Git 改动)", () => {
+              sfx("folder");
+              run("pane.focus", { pane: id });
+              toggleDock(PAGE.changes);
             }),
           )
           .child(

@@ -19,7 +19,7 @@ export function scaled(n, size) {
 }
 
 // What layouts/qq2006.json gives this mod's blocks at the standard size (the test compares them).
-const BARS = { tabs: 34, status: 26 };
+const BARS = { tabs: 34, status: 26, dock: 26 };
 const HEADER = 68;
 const SIDEBAR = 258;
 

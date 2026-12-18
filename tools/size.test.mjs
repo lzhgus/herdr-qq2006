@@ -30,16 +30,24 @@ function header(tree) {
   return null;
 }
 
-/** [buddy list width, tab strip height, chat header height, status bar height] of a layout tree, in px. */
-const blocks = (tree) => [find(tree, "sidebar").size.px, find(tree, "tabs").size.px, header(tree).height, find(tree, "status").size.px];
+/**
+ * [buddy list width, tab strip height, chat header height, status bar height] of a layout tree, in px.
+ * The right sidebar's page strip is drawn at the status bar's 26px, so it must follow that number.
+ */
+function blocks(tree) {
+  const status = find(tree, "status").size.px;
+  assert.equal(find(tree, "qq-dock-bar").size.px, status, "the page strip follows the status bar");
+  return [find(tree, "sidebar").size.px, find(tree, "tabs").size.px, header(tree).height, status];
+}
 
-/** A copy of `tree` with those four numbers. */
+/** A copy of `tree` with those four numbers (the page strip takes the status bar's). */
 function withBlocks(tree, [sidebar, tabs, head, status]) {
   const t = copy(tree);
   find(t, "sidebar").size.px = sidebar;
   find(t, "tabs").size.px = tabs;
   header(t).height = head;
   find(t, "status").size.px = status;
+  find(t, "qq-dock-bar").size.px = status;
   return t;
 }
 
